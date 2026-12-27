@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>案件進捗管理ボード（本番・D1連携）</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --green: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .header h1 { margin: 0; font-size: 22px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #f9fafb; }
+    .btn-green { background: var(--green); }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .col {
+      background: #ebeff5;
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 360px;
+    }
+    .col-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      background: #fff;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border-left: 4px solid var(--primary);
+    }
+    .card.other { border-left-color: #f59e0b; }
+    .card h3 { margin: 0 0 6px; font-size: 15px; }
+    .meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .amount { font-size: 14px; font-weight: 700; margin: 6px 0 10px; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .actions button {
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+    .meet-link {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--green);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin-top: 0; font-size: 18px; }
+    .form-row { margin-bottom: 12px; }
+    .form-row label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .form-row input, .form-row select {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .doc-box {
+      border: 1px solid #d1d5db;
+      padding: 24px;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .doc-header { text-align: center; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
+    .doc-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+    .doc-table th, .doc-table td { border: 1px solid #d1d5db; padding: 8px; font-size: 13px; }
+    .doc-table th { background: #f3f4f6; text-align: left; }
+    @media print {
+      body * { visibility: hidden; }
+      #docPrintArea, #docPrintArea * { visibility: visible; }
+      #docPrintArea { position: absolute; left: 0; top: 0; width: 100%; border: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>📊 案件進捗管理ボード</h1>
+    <button class="btn" onclick="openNewModal()">＋ 新しい案件を追加</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setFilter('all', this)">すべて</button>
+    <button class="tab" onclick="setFilter('me', this)">自分の案件</button>
+    <button class="tab" onclick="setFilter('other', this)">他の人の案件</button>
+  </div>
+
+  <div class="board" id="board">読み込み中...</div>
+
+  <!-- 新規案件モーダル -->
+  <div class="modal-bg" id="newModal">
+    <div class="modal">
+      <h2>新しい案件を追加</h2>
+      <div class="form-row">
+        <label>案件名</label>
+        <input type="text" id="newTitle" placeholder="例：〇〇社 Webサイト制作">
+      </div>
+      <div class="form-row">
+        <label>お客様名</label>
+        <input type="text" id="newClient" placeholder="例：株式会社〇〇">
+      </div>
+      <div class="form-row">
+        <label>担当者</label>
+        <select id="newOwner">
+          <option value="me">自分</option>
+          <option value="other">佐藤さん（他の人）</option>
+          <option value="other">鈴木さん（他の人）</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>金額（税込・円）</label>
+        <input type="number" id="newAmount" placeholder="例：330000">
+      </div>
+      <div class="form-row">
+        <label>納期・次回予定日</label>
+        <input type="date" id="newDue">
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeModal('newModal')">キャンセル</button>
+        <button class="btn" onclick="addProject()">追加する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 書類作成モーダル -->
+  <div class="modal-bg" id="docModal">
+    <div class="modal">
+      <div id="docPrintArea" class="doc-box"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+        <button class="btn btn-outline" onclick="closeModal('docModal')">閉じる</button>
+        <button class="btn" onclick="window.print()">🖨️ PDF保存 / 印刷</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'https://project-board-api.n69072329.workers.dev/api/projects';
+    const STATUSES = ['商談中', '見積提出', '進行中', '完了'];
+    let currentFilter = 'all';
+    let projects = [];
+
+    async function loadProjects() {
+      try {
+        const res = await fetch(API_URL);
+        projects = await res.json();
+        render();
+      } catch (e) {
+        document.getElementById('board').innerHTML = 'データの読み込みに失敗しました: ' + e;
+      }
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+      btn.classList.add('active');
+      render();
+    }
+
+    function render() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+
+      STATUSES.forEach(function(status) {
+        const items = projects.filter(function(p) {
+          const matchStatus = p.status === status;
+          const matchFilter = currentFilter === 'all' || p.owner_type === currentFilter;
+          return matchStatus && matchFilter;
+        });
+
+        const col = document.createElement('div');
+        col.className = 'col';
+        col.innerHTML = '<div class="col-title">' + status + '<span class="badge">' + items.length + '</span></div>';
+
+        items.forEach(function(p) {
+          const card = document.createElement('div');
+          card.className = 'card ' + (p.owner_type === 'other' ? 'other' : '');
+          const meetHtml = p.meet_url ? '<a class="meet-link" href="' + p.meet_url + '" target="_blank">🎥 Meetに参加する</a>' : '';
+          card.innerHTML =
+            '<h3>' + p.title + '</h3>' +
+            '<div class="meta">顧客：' + (p.client || '未設定') + '</div>' +
+            '<div class="meta">担当：<strong>' + (p.owner_name || '自分') + '</strong> ／ 期限：' + (p.due_date || '未設定') + '</div>' +
+            '<div class="amount">¥' + Number(p.amount || 0).toLocaleString() + '</div>' +
+            meetHtml +
+            '<div class="actions">' +
+              '<button class="btn btn-outline" onclick="moveNext(' + p.id + ')">➡ 次へ進める</button>' +
+              '<button class="btn btn-green" onclick="issueMeet(' + p.id + ')">📅 Meet発行</button>' +
+              '<button class="btn btn-outline" onclick="openDoc(' + p.id + ', \'見積書\')">📄 見積書</button>' +
+              '<button class="btn btn-outline" onclick="openDoc(' + p.id + ', \'請求書\')">🧾 請求書</button>' +
+            '</div>';
+          col.appendChild(card);
+        });
+
+        board.appendChild(col);
+      });
+    }
+
+    async function moveNext(id) {
+      const p = projects.find(function(x) { return x.id === id; });
+      const idx = STATUSES.indexOf(p.status);
+      const nextStatus = STATUSES[(idx + 1) % STATUSES.length];
+
+      await fetch(API_URL, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id, status: nextStatus })
+      });
+      await loadProjects();
+    }
+
+    async function issueMeet(id) {
+      const meetUrl = 'https://meet.google.com/new';
+      await fetch(API_URL, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id, meet_url: meetUrl })
+      });
+      window.open(meetUrl, '_blank');
+      await loadProjects();
+    }
+
+    function openDoc(id, type) {
+      const p = projects.find(function(x) { return x.id === id; });
+      const today = new Date().toLocaleDateString('ja-JP');
+      document.getElementById('docPrintArea').innerHTML =
+        '<div class="doc-header">' +
+          '<h2 style="margin:0;">' + type + '</h2>' +
+          '<div style="font-size:12px; color:#6b7280;">発行日：' + today + '</div>' +
+        '</div>' +
+        '<p><strong>' + (p.client || '未設定') + '</strong> 御中</p>' +
+        '<p>下記の通り、' + type + 'をお送りいたします。</p>' +
+        '<table class="doc-table">' +
+          '<thead><tr><th>項目</th><th>担当</th><th>金額（税込）</th></tr></thead>' +
+          '<tbody><tr>' +
+            '<td>' + p.title + '</td>' +
+            '<td>' + (p.owner_name || '自分') + '</td>' +
+            '<td style="text-align:right;">¥' + Number(p.amount || 0).toLocaleString() + '</td>' +
+          '</tr></tbody>' +
+        '</table>' +
+        '<div style="text-align:right; font-size:18px; font-weight:bold;">合計金額：¥' + Number(p.amount || 0).toLocaleString() + '</div>';
+      document.getElementById('docModal').classList.add('open');
+    }
+
+    function openNewModal() {
+      document.getElementById('newDue').value = new Date().toISOString().split('T')[0];
+      document.getElementById('newModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function addProject() {
+      const title = document.getElementById('newTitle').value.trim();
+      const client = document.getElementById('newClient').value.trim() || '未設定';
+      const ownerSel = document.getElementById('newOwner');
+      const ownerType = ownerSel.value;
+      const ownerName = ownerSel.options[ownerSel.selectedIndex].text.replace('（他の人）', '');
+      const amount = Number(document.getElementById('newAmount').value) || 0;
+      const due = document.getElementById('newDue').value;
+
+      if (!title) { alert('案件名を入力してください'); return; }
+
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title,
+          client: client,
+          owner_type: ownerType,
+          owner_name: ownerName,
+          status: '商談中',
+          amount: amount,
+          due_date: due
+        })
+      });
+
+      closeModal('newModal');
+      document.getElementById('newTitle').value = '';
+      document.getElementById('newClient').value = '';
+      document.getElementById('newAmount').value = '';
+      await loadProjects();
+    }
+
+    loadProjects();
+  </script>
+</body>
+</html>
