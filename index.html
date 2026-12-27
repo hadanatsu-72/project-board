@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>案件進捗管理ボード（本番・D1連携）</title>
+  <title>案件進捗管理ボード（完全版）</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -14,6 +14,7 @@
       --muted: #6b7280;
       --border: #e5e7eb;
       --green: #059669;
+      --red: #dc2626;
     }
     * { box-sizing: border-box; }
     body {
@@ -32,12 +33,8 @@
       margin-bottom: 16px;
     }
     .header h1 { margin: 0; font-size: 22px; }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
     .tab {
       padding: 8px 16px;
       border-radius: 999px;
@@ -48,11 +45,7 @@
       font-weight: 600;
       color: var(--muted);
     }
-    .tab.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn {
       padding: 8px 14px;
       border-radius: 8px;
@@ -62,18 +55,17 @@
       font-weight: 600;
       background: var(--primary);
       color: #fff;
+      text-decoration: none;
+      display: inline-block;
     }
     .btn:hover { background: var(--primary-hover); }
-    .btn-outline {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
     .btn-outline:hover { background: #f9fafb; }
-    .btn-green { background: var(--green); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-red { background: #fff; color: var(--red); border: 1px solid #fecaca; }
     .board {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
       gap: 16px;
     }
     .col {
@@ -90,13 +82,7 @@
       justify-content: space-between;
       align-items: center;
     }
-    .badge {
-      background: #fff;
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 12px;
-    }
+    .badge { background: #fff; color: var(--muted); border-radius: 999px; padding: 2px 8px; font-size: 12px; }
     .card {
       background: var(--card);
       border-radius: 10px;
@@ -106,28 +92,13 @@
       border-left: 4px solid var(--primary);
     }
     .card.other { border-left-color: #f59e0b; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
     .card h3 { margin: 0 0 6px; font-size: 15px; }
     .meta { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .amount { font-size: 14px; font-weight: 700; margin: 6px 0 10px; }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .actions button {
-      font-size: 11px;
-      padding: 5px 8px;
-      border-radius: 6px;
-    }
-    .meet-link {
-      display: inline-block;
-      margin-top: 6px;
-      font-size: 12px;
-      color: var(--green);
-      text-decoration: none;
-      font-weight: 600;
-    }
+    .amount { font-size: 14px; font-weight: 700; margin: 6px 0 8px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .actions button, .actions a { font-size: 11px; padding: 5px 8px; border-radius: 6px; }
+    .meet-link { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--green); text-decoration: none; font-weight: 600; }
     .modal-bg {
       display: none;
       position: fixed;
@@ -144,30 +115,29 @@
       border-radius: 12px;
       padding: 20px;
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       max-height: 90vh;
       overflow-y: auto;
     }
     .modal h2 { margin-top: 0; font-size: 18px; }
     .form-row { margin-bottom: 12px; }
     .form-row label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-    .form-row input, .form-row select {
+    .form-row input, .form-row select, .form-row textarea {
       width: 100%;
       padding: 9px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 14px;
+      font-family: inherit;
     }
-    .doc-box {
-      border: 1px solid #d1d5db;
-      padding: 24px;
-      border-radius: 8px;
-      background: #fff;
-    }
+    .doc-box { border: 1px solid #d1d5db; padding: 28px; border-radius: 8px; background: #fff; }
     .doc-header { text-align: center; border-bottom: 2px solid #111; padding-bottom: 10px; margin-bottom: 16px; }
+    .doc-meta-grid { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 16px; font-size: 13px; flex-wrap: wrap; }
+    .doc-issuer { text-align: right; font-size: 12px; color: #374151; line-height: 1.5; }
     .doc-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
     .doc-table th, .doc-table td { border: 1px solid #d1d5db; padding: 8px; font-size: 13px; }
     .doc-table th { background: #f3f4f6; text-align: left; }
+    .doc-bank { margin-top: 16px; padding: 10px; background: #f9fafb; border-radius: 6px; font-size: 12px; white-space: pre-wrap; }
     @media print {
       body * { visibility: hidden; }
       #docPrintArea, #docPrintArea * { visibility: visible; }
@@ -179,7 +149,10 @@
 
   <div class="header">
     <h1>📊 案件進捗管理ボード</h1>
-    <button class="btn" onclick="openNewModal()">＋ 新しい案件を追加</button>
+    <div class="header-actions">
+      <button class="btn btn-outline" onclick="openIssuerModal()">⚙️ 発行元設定</button>
+      <button class="btn" onclick="openNewModal()">＋ 新しい案件を追加</button>
+    </div>
   </div>
 
   <div class="tabs">
@@ -190,21 +163,22 @@
 
   <div class="board" id="board">読み込み中...</div>
 
-  <!-- 新規案件モーダル -->
-  <div class="modal-bg" id="newModal">
+  <!-- 新規・編集モーダル -->
+  <div class="modal-bg" id="projectModal">
     <div class="modal">
-      <h2>新しい案件を追加</h2>
+      <h2 id="projectModalTitle">新しい案件を追加</h2>
+      <input type="hidden" id="editId">
       <div class="form-row">
         <label>案件名</label>
-        <input type="text" id="newTitle" placeholder="例：〇〇社 Webサイト制作">
+        <input type="text" id="pTitle" placeholder="例：〇〇社 Webサイト制作">
       </div>
       <div class="form-row">
         <label>お客様名</label>
-        <input type="text" id="newClient" placeholder="例：株式会社〇〇">
+        <input type="text" id="pClient" placeholder="例：株式会社〇〇">
       </div>
       <div class="form-row">
         <label>担当者</label>
-        <select id="newOwner">
+        <select id="pOwner">
           <option value="me">自分</option>
           <option value="other">佐藤さん（他の人）</option>
           <option value="other">鈴木さん（他の人）</option>
@@ -212,15 +186,46 @@
       </div>
       <div class="form-row">
         <label>金額（税込・円）</label>
-        <input type="number" id="newAmount" placeholder="例：330000">
+        <input type="number" id="pAmount" placeholder="例：330000">
       </div>
       <div class="form-row">
         <label>納期・次回予定日</label>
-        <input type="date" id="newDue">
+        <input type="date" id="pDue">
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="btn btn-outline" onclick="closeModal('newModal')">キャンセル</button>
-        <button class="btn" onclick="addProject()">追加する</button>
+        <button class="btn btn-outline" onclick="closeModal('projectModal')">キャンセル</button>
+        <button class="btn" onclick="saveProject()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 発行元設定モーダル -->
+  <div class="modal-bg" id="issuerModal">
+    <div class="modal">
+      <h2>⚙️ 見積書・請求書の発行元設定</h2>
+      <div class="form-row">
+        <label>屋号 / 会社名 / 氏名</label>
+        <input type="text" id="issName" placeholder="例：〇〇デザイン事務所">
+      </div>
+      <div class="form-row">
+        <label>住所</label>
+        <input type="text" id="issAddress" placeholder="例：〒950-0000 新潟市〇〇区...">
+      </div>
+      <div class="form-row">
+        <label>電話番号 / メール</label>
+        <input type="text" id="issContact" placeholder="例：090-0000-0000 / mail@example.com">
+      </div>
+      <div class="form-row">
+        <label>インボイス登録番号（任意）</label>
+        <input type="text" id="issInvoice" placeholder="例：T1234567890123">
+      </div>
+      <div class="form-row">
+        <label>振込先情報（請求書に印字）</label>
+        <textarea id="issBank" rows="3" placeholder="例：〇〇銀行 〇〇支店（普通）1234567 口座名義：〇〇"></textarea>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeModal('issuerModal')">キャンセル</button>
+        <button class="btn" onclick="saveIssuer()">設定を保存</button>
       </div>
     </div>
   </div>
@@ -241,6 +246,41 @@
     const STATUSES = ['商談中', '見積提出', '進行中', '完了'];
     let currentFilter = 'all';
     let projects = [];
+
+    function getIssuer() {
+      try { return JSON.parse(localStorage.getItem('board_issuer') || '{}'); }
+      catch (e) { return {}; }
+    }
+
+    function openIssuerModal() {
+      const iss = getIssuer();
+      document.getElementById('issName').value = iss.name || '';
+      document.getElementById('issAddress').value = iss.address || '';
+      document.getElementById('issContact').value = iss.contact || '';
+      document.getElementById('issInvoice').value = iss.invoice || '';
+      document.getElementById('issBank').value = iss.bank || '';
+      document.getElementById('issuerModal').classList.add('open');
+    }
+
+    function saveIssuer() {
+      const iss = {
+        name: document.getElementById('issName').value.trim(),
+        address: document.getElementById('issAddress').value.trim(),
+        contact: document.getElementById('issContact').value.trim(),
+        invoice: document.getElementById('issInvoice').value.trim(),
+        bank: document.getElementById('issBank').value.trim()
+      };
+      localStorage.setItem('board_issuer', JSON.stringify(iss));
+      closeModal('issuerModal');
+      alert('発行元情報を保存しました！');
+    }
+
+    function buildCalendarUrl(p) {
+      const text = '【案件】' + p.title + '（' + (p.client || '顧客未設定') + '）';
+      const details = '担当: ' + (p.owner_name || '自分') + '\n金額: ¥' + Number(p.amount || 0).toLocaleString() + (p.meet_url ? '\nMeet: ' + p.meet_url : '');
+      const dateStr = (p.due_date || new Date().toISOString().split('T')[0]).replace(/-/g, '');
+      return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(text) + '&dates=' + dateStr + '/' + dateStr + '&details=' + encodeURIComponent(details);
+    }
 
     async function loadProjects() {
       try {
@@ -279,14 +319,21 @@
           card.className = 'card ' + (p.owner_type === 'other' ? 'other' : '');
           const meetHtml = p.meet_url ? '<a class="meet-link" href="' + p.meet_url + '" target="_blank">🎥 Meetに参加する</a>' : '';
           card.innerHTML =
-            '<h3>' + p.title + '</h3>' +
+            '<div class="card-top">' +
+              '<h3>' + p.title + '</h3>' +
+              '<div style="display:flex; gap:4px;">' +
+                '<button class="btn btn-outline" style="padding:2px 6px; font-size:11px;" onclick="openEditModal(' + p.id + ')">✏️</button>' +
+                '<button class="btn btn-red" style="padding:2px 6px; font-size:11px;" onclick="deleteProject(' + p.id + ')">🗑</button>' +
+              '</div>' +
+            '</div>' +
             '<div class="meta">顧客：' + (p.client || '未設定') + '</div>' +
             '<div class="meta">担当：<strong>' + (p.owner_name || '自分') + '</strong> ／ 期限：' + (p.due_date || '未設定') + '</div>' +
             '<div class="amount">¥' + Number(p.amount || 0).toLocaleString() + '</div>' +
             meetHtml +
             '<div class="actions">' +
-              '<button class="btn btn-outline" onclick="moveNext(' + p.id + ')">➡ 次へ進める</button>' +
-              '<button class="btn btn-green" onclick="issueMeet(' + p.id + ')">📅 Meet発行</button>' +
+              '<button class="btn btn-outline" onclick="moveNext(' + p.id + ')">➡ 次へ</button>' +
+              '<a class="btn btn-outline" href="' + buildCalendarUrl(p) + '" target="_blank">📅 カレンダー</a>' +
+              '<button class="btn btn-green" onclick="issueMeet(' + p.id + ')">🎥 Meet発行</button>' +
               '<button class="btn btn-outline" onclick="openDoc(' + p.id + ', \'見積書\')">📄 見積書</button>' +
               '<button class="btn btn-outline" onclick="openDoc(' + p.id + ', \'請求書\')">🧾 請求書</button>' +
             '</div>';
@@ -301,7 +348,6 @@
       const p = projects.find(function(x) { return x.id === id; });
       const idx = STATUSES.indexOf(p.status);
       const nextStatus = STATUSES[(idx + 1) % STATUSES.length];
-
       await fetch(API_URL, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -321,16 +367,34 @@
       await loadProjects();
     }
 
+    async function deleteProject(id) {
+      if (!confirm('この案件を削除しますか？')) return;
+      await fetch(API_URL + '?id=' + encodeURIComponent(id), { method: 'DELETE' });
+      await loadProjects();
+    }
+
     function openDoc(id, type) {
       const p = projects.find(function(x) { return x.id === id; });
+      const iss = getIssuer();
       const today = new Date().toLocaleDateString('ja-JP');
+      const issuerHtml =
+        '<div class="doc-issuer">' +
+          (iss.name ? '<strong>' + iss.name + '</strong><br>' : '<em>（※「発行元設定」から屋号等を登録できます）</em><br>') +
+          (iss.address ? iss.address + '<br>' : '') +
+          (iss.contact ? iss.contact + '<br>' : '') +
+          (iss.invoice ? '登録番号：' + iss.invoice : '') +
+        '</div>';
+      const bankHtml = (type === '請求書' && iss.bank) ? '<div class="doc-bank"><strong>【お振込先】</strong>\n' + iss.bank + '</div>' : '';
+
       document.getElementById('docPrintArea').innerHTML =
         '<div class="doc-header">' +
           '<h2 style="margin:0;">' + type + '</h2>' +
           '<div style="font-size:12px; color:#6b7280;">発行日：' + today + '</div>' +
         '</div>' +
-        '<p><strong>' + (p.client || '未設定') + '</strong> 御中</p>' +
-        '<p>下記の通り、' + type + 'をお送りいたします。</p>' +
+        '<div class="doc-meta-grid">' +
+          '<div><strong style="font-size:16px;">' + (p.client || '未設定') + '</strong> 御中<br><span style="font-size:12px; color:#6b7280;">下記の通り、' + type + 'をお送りいたします。</span></div>' +
+          issuerHtml +
+        '</div>' +
         '<table class="doc-table">' +
           '<thead><tr><th>項目</th><th>担当</th><th>金額（税込）</th></tr></thead>' +
           '<tbody><tr>' +
@@ -339,48 +403,67 @@
             '<td style="text-align:right;">¥' + Number(p.amount || 0).toLocaleString() + '</td>' +
           '</tr></tbody>' +
         '</table>' +
-        '<div style="text-align:right; font-size:18px; font-weight:bold;">合計金額：¥' + Number(p.amount || 0).toLocaleString() + '</div>';
+        '<div style="text-align:right; font-size:18px; font-weight:bold;">合計金額：¥' + Number(p.amount || 0).toLocaleString() + '</div>' +
+        bankHtml;
       document.getElementById('docModal').classList.add('open');
     }
 
     function openNewModal() {
-      document.getElementById('newDue').value = new Date().toISOString().split('T')[0];
-      document.getElementById('newModal').classList.add('open');
+      document.getElementById('projectModalTitle').textContent = '新しい案件を追加';
+      document.getElementById('editId').value = '';
+      document.getElementById('pTitle').value = '';
+      document.getElementById('pClient').value = '';
+      document.getElementById('pAmount').value = '';
+      document.getElementById('pDue').value = new Date().toISOString().split('T')[0];
+      document.getElementById('projectModal').classList.add('open');
+    }
+
+    function openEditModal(id) {
+      const p = projects.find(function(x) { return x.id === id; });
+      document.getElementById('projectModalTitle').textContent = '案件を編集';
+      document.getElementById('editId').value = p.id;
+      document.getElementById('pTitle').value = p.title || '';
+      document.getElementById('pClient').value = p.client || '';
+      document.getElementById('pAmount').value = p.amount || 0;
+      document.getElementById('pDue').value = p.due_date || '';
+      const sel = document.getElementById('pOwner');
+      for (let i = 0; i < sel.options.length; i++) {
+        if (sel.options[i].text.indexOf(p.owner_name || '') !== -1) sel.selectedIndex = i;
+      }
+      document.getElementById('projectModal').classList.add('open');
     }
 
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
     }
 
-    async function addProject() {
-      const title = document.getElementById('newTitle').value.trim();
-      const client = document.getElementById('newClient').value.trim() || '未設定';
-      const ownerSel = document.getElementById('newOwner');
+    async function saveProject() {
+      const id = document.getElementById('editId').value;
+      const title = document.getElementById('pTitle').value.trim();
+      const client = document.getElementById('pClient').value.trim() || '未設定';
+      const ownerSel = document.getElementById('pOwner');
       const ownerType = ownerSel.value;
       const ownerName = ownerSel.options[ownerSel.selectedIndex].text.replace('（他の人）', '');
-      const amount = Number(document.getElementById('newAmount').value) || 0;
-      const due = document.getElementById('newDue').value;
+      const amount = Number(document.getElementById('pAmount').value) || 0;
+      const due = document.getElementById('pDue').value;
 
       if (!title) { alert('案件名を入力してください'); return; }
 
-      await fetch(API_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title,
-          client: client,
-          owner_type: ownerType,
-          owner_name: ownerName,
-          status: '商談中',
-          amount: amount,
-          due_date: due
-        })
-      });
+      if (id) {
+        await fetch(API_URL, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: Number(id), title, client, owner_type: ownerType, owner_name: ownerName, amount, due_date: due })
+        });
+      } else {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, client, owner_type: ownerType, owner_name: ownerName, status: '商談中', amount, due_date: due })
+        });
+      }
 
-      closeModal('newModal');
-      document.getElementById('newTitle').value = '';
-      document.getElementById('newClient').value = '';
-      document.getElementById('newAmount').value = '';
+      closeModal('projectModal');
       await loadProjects();
     }
 
